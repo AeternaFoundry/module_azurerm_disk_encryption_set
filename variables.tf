@@ -33,6 +33,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.disk_encryption_sets : (
+        can(regex("^[^_\\W][\\w-._]{0,78}\\w$", v.name))
+      )
+    ])
+    error_message = "[from validate.DiskEncryptionSetName: must match ^[^_\\W][\\w-._]{0,78}\\w$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.disk_encryption_sets : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -57,10 +65,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.disk_encryption_sets : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.disk_encryption_sets : (
+        v.encryption_type == null || (contains(["ConfidentialVmEncryptedWithCustomerKey", "EncryptionAtRestWithCustomerKey", "EncryptionAtRestWithPlatformAndCustomerKeys"], v.encryption_type))
+      )
+    ])
+    error_message = "must be one of: ConfidentialVmEncryptedWithCustomerKey, EncryptionAtRestWithCustomerKey, EncryptionAtRestWithPlatformAndCustomerKeys"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.disk_encryption_sets : (
         v.federated_client_id == null || (can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", v.federated_client_id)))
       )
     ])
     error_message = "must be a valid UUID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.disk_encryption_sets : (
+        contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type)
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
   }
   validation {
     condition = alltrue([
@@ -70,6 +102,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
